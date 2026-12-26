@@ -1,0 +1,45 @@
+# A red job means the bug reproduced: only the step whose name starts with "Expected" fails.
+name: reproduce
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install the pinned version
+        run: |
+          npm ci
+          echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+
+      - name: Configure a provider with a made-up key
+        run: |
+          ocr version
+          ocr config set provider demo
+          ocr config set custom_providers.demo.url https://api.openai.com/v1
+          ocr config set custom_providers.demo.protocol openai
+          ocr config set custom_providers.demo.model gpt-4o-mini
+          ocr config set custom_providers.demo.api_key not-a-real-key
+
+      - name: Control, with timeout_sec 9223372006 the server answers 401
+        run: |
+          ocr config set custom_providers.demo.timeout_sec 9223372006
+          ocr llm test > control.txt 2>&1 || true
+          cat control.txt
+          grep --fixed-strings '401 Unauthorized' control.txt
+
+      - name: Expected, with timeout_sec 9223372007 the server answers 401 too
+        run: |
+          ocr config set custom_providers.demo.timeout_sec 9223372007
+          ocr llm test > expected.txt 2>&1 || true
+          cat expected.txt
+          grep --fixed-strings '401 Unauthorized' expected.txt
