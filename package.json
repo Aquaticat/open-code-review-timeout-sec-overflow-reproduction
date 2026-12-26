@@ -1,6 +1,7 @@
 {
   "name": "reproduction",
   "private": true,
+  "type": "module",
   "dependencies": {
     "@alibaba-group/open-code-review": "1.15.2"
   }

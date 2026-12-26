@@ -21,13 +21,20 @@ jobs:
           npm ci
           echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
 
+      - name: Start a local server that answers 401 over HTTP/2
+        run: |
+          openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout key.pem -out cert.pem
+          node server.js &
+          echo "SSL_CERT_FILE=$PWD/cert.pem" >> "$GITHUB_ENV"
+          sleep 2
+
       - name: Configure a provider with a made-up key
         run: |
           ocr version
           ocr config set provider demo
-          ocr config set custom_providers.demo.url https://api.openai.com/v1
+          ocr config set custom_providers.demo.url https://localhost:8443/v1
           ocr config set custom_providers.demo.protocol openai
-          ocr config set custom_providers.demo.model gpt-4o-mini
+          ocr config set custom_providers.demo.model example
           ocr config set custom_providers.demo.api_key not-a-real-key
 
       - name: Control, with timeout_sec 9223372006 the server answers 401
